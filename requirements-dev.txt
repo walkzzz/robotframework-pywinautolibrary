@@ -1,0 +1,16 @@
+# Development dependencies
+
+# Testing dependencies
+pytest
+pytest-robotframework
+robotframework-pabot
+
+# Documentation dependencies
+sphinx
+sphinx-rtd-theme
+
+# Code quality dependencies
+flake8
+black
+isort
+mypy

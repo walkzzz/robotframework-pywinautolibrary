@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=40.8.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.black]
+line-length = 120
+target-version = ["py38", "py39", "py310", "py311"]
+include = '\.pyi?$'
+
+[tool.isort]
+profile = "black"
+line_length = 120
+multi_line_output = 3
+known_standard_library = ["typing", "pathlib", "os", "sys", "unittest", "logging"]
+known_third_party = ["robotframework", "uiautomation"]
+
+[tool.mypy]
+python_version = "3.8"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+ignore_missing_imports = true
+files = ["src/**/*.py", "src/**/*.pyi"]
+
+[tool.pytest.ini_options]
+testpaths = ["atest"]
+python_files = "*.robot"
+robotframework_log = "pytest_robotframework.log"
+robotframework_output = "pytest_robotframework.xml"
+robotframework_report = "pytest_robotframework.html"

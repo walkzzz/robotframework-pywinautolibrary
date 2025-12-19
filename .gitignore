@@ -1,0 +1,42 @@
+# Python
+*.pyc
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.tox/
+.venv/
+venv/
+ENV/
+env/
+.env/
+
+# Build
+build/
+dist/
+*.egg-info/
+*.eggs/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Test results
+output.xml
+log.html
+report.html
+
+# Temp files
+*.tmp
+*.temp
+.trae/
