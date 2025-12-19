@@ -1,7 +1,8 @@
 from ..base import LibraryComponent as LibraryComponent
-from ..errors import WindowNotFound as WindowNotFound
+from ..errors import ElementNotFound as ElementNotFound, WindowNotFound as WindowNotFound
 from ..locators.elementfinder import ElementFinder as ElementFinder
 from _typeshed import Incomplete
+from pywinauto.controls import uiawrapper as uiawrapper
 from robotlibcore import keyword
 
 class WindowKeywords(LibraryComponent):

@@ -1,11 +1,9 @@
 # -*- coding: utf-8 -*-
 """Waiting-related keywords for PywinautoLibrary."""
 
-import time
 from typing import Optional, Union
 
-import uiautomation as auto
-
+import time
 from robotlibcore import keyword
 
 from ..base import LibraryComponent
@@ -42,9 +40,9 @@ class WaitingKeywords(LibraryComponent):
         while time.time() < end_time:
             try:
                 element = self.element_finder.find_element(locator, self.library.current_window)
-                if element.Exists():
-                    self.info(f"Element '{locator}' found after {time.time() - (end_time - timeout):.2f} seconds")
-                    return
+                # In pywinauto, if find_element returns, the element exists
+                self.info(f"Element '{locator}' found after {time.time() - (end_time - timeout):.2f} seconds")
+                return
             except ElementNotFound:
                 pass
             time.sleep(0.1)
@@ -68,7 +66,7 @@ class WaitingKeywords(LibraryComponent):
         while time.time() < end_time:
             try:
                 element = self.element_finder.find_element(locator, self.library.current_window)
-                if element.Exists() and element.IsVisible():
+                if element.is_visible():
                     self.info(f"Element '{locator}' is visible after {time.time() - (end_time - timeout):.2f} seconds")
                     return
             except ElementNotFound:
@@ -94,7 +92,7 @@ class WaitingKeywords(LibraryComponent):
         while time.time() < end_time:
             try:
                 element = self.element_finder.find_element(locator, self.library.current_window)
-                if element.Exists() and element.IsEnabled():
+                if element.is_enabled():
                     self.info(f"Element '{locator}' is enabled after {time.time() - (end_time - timeout):.2f} seconds")
                     return
             except ElementNotFound:
@@ -120,9 +118,7 @@ class WaitingKeywords(LibraryComponent):
         while time.time() < end_time:
             try:
                 element = self.element_finder.find_element(locator, self.library.current_window)
-                if not element.Exists():
-                    self.info(f"Element '{locator}' does not exist after {time.time() - (end_time - timeout):.2f} seconds")
-                    return
+                # If we got here, the element still exists
             except ElementNotFound:
                 self.info(f"Element '{locator}' does not exist after {time.time() - (end_time - timeout):.2f} seconds")
                 return
@@ -147,11 +143,15 @@ class WaitingKeywords(LibraryComponent):
         while time.time() < end_time:
             try:
                 element = self.element_finder.find_element(locator, self.library.current_window)
-                if element.Exists() and not element.IsVisible():
-                    self.info(f"Element '{locator}' is not visible after {time.time() - (end_time - timeout):.2f} seconds")
+                if not element.is_visible():
+                    self.info(
+                        f"Element '{locator}' is not visible after {time.time() - (end_time - timeout):.2f} seconds"
+                    )
                     return
             except ElementNotFound:
-                self.info(f"Element '{locator}' not found (considered not visible) after {time.time() - (end_time - timeout):.2f} seconds")
+                self.info(
+                    f"Element '{locator}' not found (considered not visible) after {time.time() - (end_time - timeout):.2f} seconds"
+                )
                 return
             time.sleep(0.1)
 
@@ -174,9 +174,9 @@ class WaitingKeywords(LibraryComponent):
         while time.time() < end_time:
             try:
                 window = self.element_finder.find_element(locator)
-                if window.ControlType == auto.ControlType.WindowControl and window.Exists():
-                    self.info(f"Window '{locator}' found after {time.time() - (end_time - timeout):.2f} seconds")
-                    return
+                # If we got here, the window exists
+                self.info(f"Window '{locator}' found after {time.time() - (end_time - timeout):.2f} seconds")
+                return
             except ElementNotFound:
                 pass
             time.sleep(0.1)
@@ -200,9 +200,7 @@ class WaitingKeywords(LibraryComponent):
         while time.time() < end_time:
             try:
                 window = self.element_finder.find_element(locator)
-                if not window.Exists():
-                    self.info(f"Window '{locator}' closed after {time.time() - (end_time - timeout):.2f} seconds")
-                    return
+                # If we got here, the window still exists
             except ElementNotFound:
                 self.info(f"Window '{locator}' closed after {time.time() - (end_time - timeout):.2f} seconds")
                 return
@@ -263,20 +261,75 @@ class WaitingKeywords(LibraryComponent):
         Returns:
             True if the text is found, False otherwise.
         """
-        root = self.library.current_window or auto.GetRootControl()
+        root = self.library.current_window
         try:
-            # Find any text element containing the given text
-            elements = root.FindAll(auto.TextControl, Depth=-1, NameRegEx=f".*{text}.*")
-            return len(elements) > 0
+            if root:
+                # If we have a current window, search its descendants for text
+                text_elements = root.descendants(control_type="Text")
+                for elem in text_elements:
+                    try:
+                        elem_text = elem.window_text()
+                        if text in elem_text:
+                            return True
+                    except:
+                        pass
+            else:
+                # If no current window, search all top-level windows
+                from pywinauto import findwindows
+                from pywinauto.application import Application
+
+                windows = findwindows.find_elements()  # type: ignore
+                for win_spec in windows:
+                    try:
+                        app = Application(backend="uia").connect(handle=win_spec.handle)
+                        win = app.window(handle=win_spec.handle)
+                        text_elements = win.descendants(control_type="Text")
+                        for elem in text_elements:
+                            try:
+                                elem_text = elem.window_text()
+                                if text in elem_text:
+                                    return True
+                            except:
+                                pass
+                    except:
+                        pass
+            return False
         except Exception:
             return False
 
     @keyword
-    def sleep(self, seconds: float) -> None:
-        """Sleep for the given number of seconds.
+    def sleep(self, seconds: str) -> None:
+        """Sleep for the given amount of time.
 
         Args:
-            seconds: The number of seconds to sleep.
+            seconds: The time to sleep, can be a number or a string with units.
+                    Examples: 1, 1.5, '1s', '500ms', '1m'
         """
-        time.sleep(seconds)
-        self.info(f"Slept for {seconds} seconds")
+        # Parse the time string if needed
+        sleep_seconds = 0.0
+        if isinstance(seconds, str):
+            # Remove whitespace
+            seconds = seconds.strip()
+
+            # Check for units
+            if seconds.endswith("ms"):
+                # Milliseconds to seconds
+                sleep_seconds = float(seconds[:-2]) / 1000.0
+            elif seconds.endswith("s"):
+                # Seconds
+                sleep_seconds = float(seconds[:-1])
+            elif seconds.endswith("m"):
+                # Minutes to seconds
+                sleep_seconds = float(seconds[:-1]) * 60.0
+            elif seconds.endswith("h"):
+                # Hours to seconds
+                sleep_seconds = float(seconds[:-1]) * 3600.0
+            else:
+                # Assume it's already seconds
+                sleep_seconds = float(seconds)
+        else:
+            # Already a number
+            sleep_seconds = float(seconds)
+
+        time.sleep(sleep_seconds)
+        self.info(f"Slept for {sleep_seconds} seconds")

@@ -1,5 +1,6 @@
 from ..errors import ElementNotFound as ElementNotFound, InvalidLocator as InvalidLocator
 from _typeshed import Incomplete
+from pywinauto.controls import uiawrapper as uiawrapper
 from typing import Any
 
 class ElementFinder:
@@ -16,7 +17,7 @@ class ElementFinder:
 
         Args:
             locator: The locator string to use for finding the element.
-            root: The root element to start the search from, or None to use the desktop.
+            root: The root element to start the search from, or None to use desktop.
 
         Returns:
             The found UI element.
@@ -30,7 +31,7 @@ class ElementFinder:
 
         Args:
             locator: The locator string to use for finding elements.
-            root: The root element to start the search from, or None to use the desktop.
+            root: The root element to start the search from, or None to use desktop.
 
         Returns:
             A list of found UI elements.

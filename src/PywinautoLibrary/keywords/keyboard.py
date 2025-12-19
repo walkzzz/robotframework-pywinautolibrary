@@ -1,8 +1,7 @@
 # -*- coding: utf-8 -*-
 """Keyboard-related keywords for PywinautoLibrary."""
 
-import uiautomation as auto
-
+from pywinauto import keyboard
 from robotlibcore import keyword
 
 from ..base import LibraryComponent
@@ -27,7 +26,7 @@ class KeyboardKeywords(LibraryComponent):
             text: The text to type.
             delay: The delay between keystrokes in seconds.
         """
-        auto.SendKeys(text, delay=delay)
+        keyboard.send_keys(text, pause=delay)
         self.info(f"Typed text '{text}' with delay {delay} seconds")
 
     @keyword
@@ -35,9 +34,9 @@ class KeyboardKeywords(LibraryComponent):
         """Press a single key.
 
         Args:
-            key: The key to press. See uiautomation documentation for supported keys.
+            key: The key to press. See pywinauto documentation for supported keys.
         """
-        auto.SendKeys(f"{{{key}}}")
+        keyboard.send_keys(f"{{{key}}}")
         self.info(f"Pressed key '{key}'")
 
     @keyword
@@ -48,7 +47,7 @@ class KeyboardKeywords(LibraryComponent):
             *keys: The keys to press in sequence.
         """
         for key in keys:
-            auto.SendKeys(f"{{{key}}}")
+            keyboard.send_keys(f"{{{key}}}")
         self.info(f"Pressed keys {' '.join(keys)}")
 
     @keyword
@@ -60,15 +59,15 @@ class KeyboardKeywords(LibraryComponent):
             key: The key to press with the modifier.
         """
         modifier_map = {
-            "ctrl": "Ctrl",
-            "shift": "Shift",
-            "alt": "Alt",
-            "win": "Win",
-            "command": "Win",  # For consistency with other libraries
-            "option": "Alt",    # For consistency with other libraries
+            "ctrl": "^",
+            "shift": "+",
+            "alt": "%",
+            "win": "{VK_LWIN}",
+            "command": "{VK_LWIN}",  # For consistency with other libraries
+            "option": "%",  # For consistency with other libraries
         }
         modifier_key = modifier_map.get(modifier.lower(), modifier)
-        auto.SendKeys(f"{{{modifier_key}}}{key}{{{modifier_key}}}")
+        keyboard.send_keys(f"{modifier_key}{key}")
         self.info(f"Pressed {modifier}+{key}")
 
     @keyword
@@ -80,16 +79,16 @@ class KeyboardKeywords(LibraryComponent):
             *keys: The keys to press in sequence with the modifier.
         """
         modifier_map = {
-            "ctrl": "Ctrl",
-            "shift": "Shift",
-            "alt": "Alt",
-            "win": "Win",
-            "command": "Win",  # For consistency with other libraries
-            "option": "Alt",    # For consistency with other libraries
+            "ctrl": "^",
+            "shift": "+",
+            "alt": "%",
+            "win": "{VK_LWIN}",
+            "command": "{VK_LWIN}",  # For consistency with other libraries
+            "option": "%",  # For consistency with other libraries
         }
         modifier_key = modifier_map.get(modifier.lower(), modifier)
         for key in keys:
-            auto.SendKeys(f"{{{modifier_key}}}{key}{{{modifier_key}}}")
+            keyboard.send_keys(f"{modifier_key}{key}")
         self.info(f"Pressed {modifier}+{', '.join(keys)}")
 
     @keyword
@@ -99,17 +98,26 @@ class KeyboardKeywords(LibraryComponent):
         Args:
             *keys: The keys to press together.
         """
-        # Build the key string in the format {Key1}{Key2}...text{Key2}{Key1}
-        key_string = "".join([f"{{{key}}}" for key in keys])
-        auto.SendKeys(key_string)
+        # Build the key string in pywinauto format
+        key_map = {
+            "ctrl": "^",
+            "shift": "+",
+            "alt": "%",
+            "win": "{VK_LWIN}",
+        }
+        key_string = ""
+        for key in keys:
+            mapped_key = key_map.get(key.lower(), f"{{{key}}}")
+            key_string += mapped_key
+        keyboard.send_keys(key_string)
         self.info(f"Pressed keys together: {'+'.join(keys)}")
 
     @keyword
     def input_special_keys(self, keys: str) -> None:
-        """Input special keys using uiautomation syntax.
+        """Input special keys using pywinauto syntax.
 
         Args:
-            keys: The special keys to input. See uiautomation documentation for syntax.
+            keys: The special keys to input. See pywinauto documentation for syntax.
         """
-        auto.SendKeys(keys)
+        keyboard.send_keys(keys)
         self.info(f"Input special keys '{keys}'")

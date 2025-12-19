@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
 """Window-related keywords for PywinautoLibrary."""
 
-import uiautomation as auto
-
+from pywinauto import Application, findwindows
+from pywinauto.controls import uiawrapper
 from robotlibcore import keyword
 
 from ..base import LibraryComponent
-from ..errors import WindowNotFound
+from ..errors import ElementNotFound, WindowNotFound
 from ..locators.elementfinder import ElementFinder
 
 
@@ -32,35 +32,44 @@ class WindowKeywords(LibraryComponent):
         Raises:
             WindowNotFound: If the window cannot be found.
         """
-        # Find the element using the locator
-        element = self.element_finder.find_element(locator)
-        
-        # Make sure we have a proper window control
-        window = None
-        if element.ControlType == auto.ControlType.WindowControl:
-            window = element
-        else:
-            # Try to find the closest window ancestor
-            parent = element
-            while parent and parent.ControlType != auto.ControlType.WindowControl:
-                parent = parent.GetParentControl()
-            if parent:
-                window = parent
-            else:
-                # Fallback to finding top-level windows by name
-                top_level_windows = auto.GetRootControl().FindAll(auto.WindowControl, depth=1)
-                for win in top_level_windows:
-                    if locator.lower() in win.Name.lower():
-                        window = win
+        # Try to find and connect to the window using pywinauto
+        from pywinauto import findwindows
+
+        try:
+            # Find all matching windows first
+            window_specs = findwindows.find_elements(title_re=f".*{locator}.*", backend="uia")
+
+            if not window_specs:
+                # Try by class name if title search failed
+                window_specs = findwindows.find_elements(class_name_re=f".*{locator}.*", backend="uia")
+
+            if not window_specs:
+                raise WindowNotFound(f"Window '{locator}' not found.")
+
+            # Get the first visible window
+            visible_window = None
+            for spec in window_specs:
+                try:
+                    # Connect to each window and check if it's visible
+                    app = Application(backend="uia").connect(handle=spec.handle)
+                    window = app.window(handle=spec.handle)
+                    if window.is_visible():
+                        visible_window = window
                         break
-        
-        if not window:
-            raise WindowNotFound(f"Window '{locator}' not found.")
-        
-        # Activate the window
-        window.SetForeground()
-        self.library.current_window = window
-        self.info(f"Opened window '{locator}'")
+                except Exception:
+                    continue
+
+            if not visible_window:
+                # If no visible window found, use the first one
+                app = Application(backend="uia").connect(handle=window_specs[0].handle)
+                visible_window = app.window(handle=window_specs[0].handle)
+
+            # Activate the window
+            visible_window.set_focus()
+            self.library.current_window = visible_window
+            self.info(f"Opened window '{locator}'")
+        except Exception as e:
+            raise WindowNotFound(f"Window '{locator}' not found: {str(e)}")
 
     @keyword
     def close_window(self, locator: str = None) -> None:
@@ -78,9 +87,8 @@ class WindowKeywords(LibraryComponent):
                 raise WindowNotFound("No current window to close.")
         else:
             window = self.element_finder.find_element(locator)
-            if window.ControlType != auto.ControlType.WindowControl:
-                window = window.GetTopLevelControl()
-        window.Close()
+
+        window.close()
         if self.library.current_window == window:
             self.library.current_window = None
         self.info(f"Closed window '{locator or 'current'}'")
@@ -96,9 +104,7 @@ class WindowKeywords(LibraryComponent):
             WindowNotFound: If the window cannot be found.
         """
         window = self.element_finder.find_element(locator)
-        if window.ControlType != auto.ControlType.WindowControl:
-            window = window.GetTopLevelControl()
-        window.SetForeground()
+        window.set_focus()
         self.library.current_window = window
         self.info(f"Activated window '{locator}'")
 
@@ -113,7 +119,7 @@ class WindowKeywords(LibraryComponent):
             WindowNotFound: If the window cannot be found.
         """
         window = self._get_window(locator)
-        window.Maximize()
+        window.maximize()
         self.info(f"Maximized window '{locator or 'current'}'")
 
     @keyword
@@ -127,7 +133,7 @@ class WindowKeywords(LibraryComponent):
             WindowNotFound: If the window cannot be found.
         """
         window = self._get_window(locator)
-        window.Minimize()
+        window.minimize()
         self.info(f"Minimized window '{locator or 'current'}'")
 
     @keyword
@@ -141,7 +147,7 @@ class WindowKeywords(LibraryComponent):
             WindowNotFound: If the window cannot be found.
         """
         window = self._get_window(locator)
-        window.Restore()
+        window.restore()
         self.info(f"Restored window '{locator or 'current'}'")
 
     @keyword
@@ -167,7 +173,7 @@ class WindowKeywords(LibraryComponent):
         try:
             self.element_finder.find_element(locator)
             raise AssertionError(f"Window '{locator}' is still open")
-        except WindowNotFound:
+        except (WindowNotFound, ElementNotFound):
             self.info(f"Verified window '{locator}' is closed")
 
     @keyword
@@ -184,11 +190,11 @@ class WindowKeywords(LibraryComponent):
             WindowNotFound: If the window cannot be found.
         """
         window = self._get_window(locator)
-        title = window.Name
+        title = window.window_text()
         self.info(f"Got window title: {title}")
         return title
 
-    def _get_window(self, locator: str = None) -> auto.WindowControl:
+    def _get_window(self, locator: str = None) -> uiawrapper.UIAWrapper:
         """Get a window based on the locator or current window.
 
         Args:
@@ -206,6 +212,4 @@ class WindowKeywords(LibraryComponent):
                 raise WindowNotFound("No current window.")
         else:
             window = self.element_finder.find_element(locator)
-        if window.ControlType != auto.ControlType.WindowControl:
-            window = window.GetTopLevelControl()
         return window

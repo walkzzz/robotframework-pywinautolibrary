@@ -2,11 +2,11 @@
 """Screenshot-related keywords for PywinautoLibrary."""
 
 import os
-import time
 from typing import Optional
 
-import uiautomation as auto
-
+import time
+from pywinauto import Application, findwindows
+from pywinauto.controls import uiawrapper
 from robotlibcore import keyword
 
 from ..base import LibraryComponent
@@ -39,19 +39,34 @@ class ScreenshotKeywords(LibraryComponent):
         if filename is None:
             timestamp = time.strftime("%Y%m%d-%H%M%S")
             filename = f"screenshot-{timestamp}.png"
-        
+
         # Ensure the filename has a .png extension
         if not filename.lower().endswith(".png"):
             filename += ".png"
-        
+
         # Get the current window or desktop
         window = self.library.current_window
         if window is None:
-            window = auto.GetRootControl()
-        
+            # If no current window, connect to the desktop
+            desktop_specs = findwindows.find_elements(class_name="WorkerW")  # type: ignore
+            if desktop_specs:
+                app = Application(backend="uia").connect(handle=desktop_specs[0].handle)
+                window = app.window(handle=desktop_specs[0].handle)
+            else:
+                # Fallback to primary screen
+                import win32con
+                import win32gui
+                from pywinauto import win32functions
+
+                # Get desktop window handle
+                desktop_handle = win32gui.GetDesktopWindow()
+                app = Application(backend="uia").connect(handle=desktop_handle)
+                window = app.window(handle=desktop_handle)
+
         # Capture the screenshot
-        window.CaptureToImage(filename)
-        
+        image = window.capture_as_image()
+        image.save(filename)
+
         # Get the absolute path
         absolute_path = os.path.abspath(filename)
         self.info(f"Captured screenshot to {absolute_path}")
@@ -72,20 +87,19 @@ class ScreenshotKeywords(LibraryComponent):
             ElementNotFound: If the element cannot be found.
         """
         element = self.element_finder.find_element(locator, self.library.current_window)
-        if not element.Exists():
-            raise ElementNotFound(f"Element '{locator}' does not exist.")
-        
+
         if filename is None:
             timestamp = time.strftime("%Y%m%d-%H%M%S")
             filename = f"element-screenshot-{timestamp}.png"
-        
+
         # Ensure the filename has a .png extension
         if not filename.lower().endswith(".png"):
             filename += ".png"
-        
+
         # Capture the element screenshot
-        element.CaptureToImage(filename)
-        
+        image = element.capture_as_image()
+        image.save(filename)
+
         # Get the absolute path
         absolute_path = os.path.abspath(filename)
         self.info(f"Captured element '{locator}' screenshot to {absolute_path}")
@@ -104,15 +118,24 @@ class ScreenshotKeywords(LibraryComponent):
         if filename is None:
             timestamp = time.strftime("%Y%m%d-%H%M%S")
             filename = f"fullscreen-screenshot-{timestamp}.png"
-        
+
         # Ensure the filename has a .png extension
         if not filename.lower().endswith(".png"):
             filename += ".png"
-        
+
         # Capture the entire screen
-        desktop = auto.GetRootControl()
-        desktop.CaptureToImage(filename)
-        
+        import win32con
+        import win32gui
+        from pywinauto import win32functions
+
+        # Get desktop window handle
+        desktop_handle = win32gui.GetDesktopWindow()
+        app = Application(backend="uia").connect(handle=desktop_handle)
+        desktop = app.window(handle=desktop_handle)
+
+        image = desktop.capture_as_image()
+        image.save(filename)
+
         # Get the absolute path
         absolute_path = os.path.abspath(filename)
         self.info(f"Captured fullscreen screenshot to {absolute_path}")

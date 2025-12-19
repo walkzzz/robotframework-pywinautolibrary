@@ -1,8 +1,7 @@
 # -*- coding: utf-8 -*-
 """Mouse-related keywords for PywinautoLibrary."""
 
-import uiautomation as auto
-
+from pywinauto import mouse
 from robotlibcore import keyword
 
 from ..base import LibraryComponent
@@ -32,12 +31,12 @@ class MouseKeywords(LibraryComponent):
             button: The mouse button to click (left, right, middle).
         """
         button_map = {
-            "left": auto.MouseButton.Left,
-            "right": auto.MouseButton.Right,
-            "middle": auto.MouseButton.Middle,
+            "left": "left",
+            "right": "right",
+            "middle": "middle",
         }
-        mouse_button = button_map.get(button.lower(), auto.MouseButton.Left)
-        auto.Click(x, y, button=mouse_button)
+        mouse_button = button_map.get(button.lower(), "left")
+        mouse.click(button=mouse_button, coords=(x, y))
         self.info(f"Clicked mouse {button} button at coordinates ({x}, {y})")
 
     @keyword
@@ -50,12 +49,12 @@ class MouseKeywords(LibraryComponent):
             button: The mouse button to double-click (left, right, middle).
         """
         button_map = {
-            "left": auto.MouseButton.Left,
-            "right": auto.MouseButton.Right,
-            "middle": auto.MouseButton.Middle,
+            "left": "left",
+            "right": "right",
+            "middle": "middle",
         }
-        mouse_button = button_map.get(button.lower(), auto.MouseButton.Left)
-        auto.DoubleClick(x, y, button=mouse_button)
+        mouse_button = button_map.get(button.lower(), "left")
+        mouse.double_click(button=mouse_button, coords=(x, y))
         self.info(f"Double-clicked mouse {button} button at coordinates ({x}, {y})")
 
     @keyword
@@ -66,7 +65,7 @@ class MouseKeywords(LibraryComponent):
             x: The x-coordinate.
             y: The y-coordinate.
         """
-        auto.RightClick(x, y)
+        mouse.right_click(coords=(x, y))
         self.info(f"Right-clicked mouse at coordinates ({x}, {y})")
 
     @keyword
@@ -77,7 +76,7 @@ class MouseKeywords(LibraryComponent):
             x: The x-coordinate.
             y: The y-coordinate.
         """
-        auto.MoveTo(x, y)
+        mouse.move(coords=(x, y))
         self.info(f"Moved mouse to coordinates ({x}, {y})")
 
     @keyword
@@ -91,12 +90,10 @@ class MouseKeywords(LibraryComponent):
             ElementNotFound: If the element cannot be found.
         """
         element = self.element_finder.find_element(locator, self.library.current_window)
-        if not element.Exists():
-            raise ElementNotFound(f"Element '{locator}' does not exist.")
-        rect = element.BoundingRectangle
+        rect = element.rectangle()
         center_x = rect.left + rect.width // 2
         center_y = rect.top + rect.height // 2
-        auto.MoveTo(center_x, center_y)
+        mouse.move(coords=(center_x, center_y))
         self.info(f"Moved mouse over element '{locator}'")
 
     @keyword
@@ -112,22 +109,18 @@ class MouseKeywords(LibraryComponent):
         """
         # Get source element center
         source = self.element_finder.find_element(source_locator, self.library.current_window)
-        if not source.Exists():
-            raise ElementNotFound(f"Source element '{source_locator}' does not exist.")
-        source_rect = source.BoundingRectangle
+        source_rect = source.rectangle()
         source_x = source_rect.left + source_rect.width // 2
         source_y = source_rect.top + source_rect.height // 2
 
         # Get target element center
         target = self.element_finder.find_element(target_locator, self.library.current_window)
-        if not target.Exists():
-            raise ElementNotFound(f"Target element '{target_locator}' does not exist.")
-        target_rect = target.BoundingRectangle
+        target_rect = target.rectangle()
         target_x = target_rect.left + target_rect.width // 2
         target_y = target_rect.top + target_rect.height // 2
 
         # Perform drag and drop
-        auto.DragDrop(source_x, source_y, target_x, target_y)
+        mouse.drag_drop(src=(source_x, source_y), dst=(target_x, target_y))
         self.info(f"Dragged element '{source_locator}' to '{target_locator}'")
 
     @keyword
@@ -143,14 +136,12 @@ class MouseKeywords(LibraryComponent):
             ElementNotFound: If the element cannot be found.
         """
         element = self.element_finder.find_element(locator, self.library.current_window)
-        if not element.Exists():
-            raise ElementNotFound(f"Element '{locator}' does not exist.")
-        rect = element.BoundingRectangle
+        rect = element.rectangle()
         start_x = rect.left + rect.width // 2
         start_y = rect.top + rect.height // 2
         end_x = start_x + x_offset
         end_y = start_y + y_offset
-        auto.DragDrop(start_x, start_y, end_x, end_y)
+        mouse.drag_drop(src=(start_x, start_y), dst=(end_x, end_y))
         self.info(f"Dragged element '{locator}' by offset ({x_offset}, {y_offset})")
 
     @keyword
@@ -166,12 +157,10 @@ class MouseKeywords(LibraryComponent):
         """
         if locator:
             element = self.element_finder.find_element(locator, self.library.current_window)
-            if not element.Exists():
-                raise ElementNotFound(f"Element '{locator}' does not exist.")
-            rect = element.BoundingRectangle
+            rect = element.rectangle()
             x = rect.left + rect.width // 2
             y = rect.top + rect.height // 2
-            auto.Scroll(x, y, clicks)
+            mouse.scroll(coords=(x, y), wheel_dist=clicks)
         else:
-            auto.Scroll(clicks=clicks)
+            mouse.scroll(wheel_dist=clicks)
         self.info(f"Scrolled mouse wheel {clicks} clicks")

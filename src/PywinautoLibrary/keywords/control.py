@@ -1,12 +1,10 @@
 # -*- coding: utf-8 -*-
 """Control-related keywords for PywinautoLibrary."""
 
-import uiautomation as auto
-
 from robotlibcore import keyword
 
 from ..base import LibraryComponent
-from ..errors import ElementNotFound, ElementNotEnabled, ElementNotVisible
+from ..errors import ElementNotEnabled, ElementNotFound, ElementNotVisible, PywinautoLibraryError
 from ..locators.elementfinder import ElementFinder
 
 
@@ -34,11 +32,9 @@ class ControlKeywords(LibraryComponent):
             ElementNotEnabled: If the element is not enabled.
         """
         element = self.element_finder.find_element(locator, self.library.current_window)
-        if not element.Exists():
-            raise ElementNotFound(f"Element '{locator}' does not exist.")
-        if not element.IsEnabled():
+        if not element.is_enabled():
             raise ElementNotEnabled(f"Element '{locator}' is not enabled.")
-        element.Click()
+        element.click()
         self.info(f"Clicked element '{locator}'")
 
     @keyword
@@ -53,11 +49,9 @@ class ControlKeywords(LibraryComponent):
             ElementNotEnabled: If the element is not enabled.
         """
         element = self.element_finder.find_element(locator, self.library.current_window)
-        if not element.Exists():
-            raise ElementNotFound(f"Element '{locator}' does not exist.")
-        if not element.IsEnabled():
+        if not element.is_enabled():
             raise ElementNotEnabled(f"Element '{locator}' is not enabled.")
-        element.DoubleClick()
+        element.double_click()
         self.info(f"Double-clicked element '{locator}'")
 
     @keyword
@@ -71,9 +65,7 @@ class ControlKeywords(LibraryComponent):
             ElementNotFound: If the element cannot be found.
         """
         element = self.element_finder.find_element(locator, self.library.current_window)
-        if not element.Exists():
-            raise ElementNotFound(f"Element '{locator}' does not exist.")
-        element.RightClick()
+        element.right_click()
         self.info(f"Right-clicked element '{locator}'")
 
     @keyword
@@ -89,11 +81,29 @@ class ControlKeywords(LibraryComponent):
             ElementNotEnabled: If the element is not enabled.
         """
         element = self.element_finder.find_element(locator, self.library.current_window)
-        if not element.Exists():
-            raise ElementNotFound(f"Element '{locator}' does not exist.")
-        if not element.IsEnabled():
+        if not element.is_enabled():
             raise ElementNotEnabled(f"Element '{locator}' is not enabled.")
-        element.SetValue(text)
+
+        # First clear any existing text
+        self.clear_text(locator)
+
+        # Try different methods to set text based on control type
+        try:
+            # Method 1: For standard edit controls
+            element.set_edit_text(text)
+        except AttributeError:
+            try:
+                # Method 2: For rich edit controls - just use type_keys
+                element.type_keys(text, with_spaces=True)
+            except AttributeError:
+                try:
+                    # Method 3: For other controls that accept keyboard input - use keyboard module directly
+                    from pywinauto.keyboard import send_keys
+
+                    send_keys(text)
+                except Exception as e:
+                    raise PywinautoLibraryError(f"Failed to input text into element '{locator}': {str(e)}")
+
         self.info(f"Input text '{text}' into element '{locator}'")
 
     @keyword
@@ -108,11 +118,28 @@ class ControlKeywords(LibraryComponent):
             ElementNotEnabled: If the element is not enabled.
         """
         element = self.element_finder.find_element(locator, self.library.current_window)
-        if not element.Exists():
-            raise ElementNotFound(f"Element '{locator}' does not exist.")
-        if not element.IsEnabled():
+        if not element.is_enabled():
             raise ElementNotEnabled(f"Element '{locator}' is not enabled.")
-        element.SetValue("")
+
+        # Try different methods to clear text based on control type
+        try:
+            # Method 1: For standard edit controls
+            element.set_edit_text("")
+        except AttributeError:
+            try:
+                # Method 2: For rich edit controls - use type_keys to clear
+                element.type_keys("^a{DELETE}")
+            except AttributeError:
+                try:
+                    # Method 3: For other controls
+                    from pywinauto.keyboard import send_keys
+
+                    send_keys("^a{DELETE}")
+                except Exception as e:
+                    # If all methods fail, just return without error
+                    self.info(f"Could not clear text from element '{locator}': {str(e)}")
+                    return
+
         self.info(f"Cleared text from element '{locator}'")
 
     @keyword
@@ -129,9 +156,7 @@ class ControlKeywords(LibraryComponent):
             ElementNotFound: If the element cannot be found.
         """
         element = self.element_finder.find_element(locator, self.library.current_window)
-        if not element.Exists():
-            raise ElementNotFound(f"Element '{locator}' does not exist.")
-        text = element.Name
+        text = element.window_text()
         self.info(f"Got text '{text}' from element '{locator}'")
         return text
 
@@ -150,12 +175,24 @@ class ControlKeywords(LibraryComponent):
             ElementNotFound: If the element cannot be found.
         """
         element = self.element_finder.find_element(locator, self.library.current_window)
-        if not element.Exists():
-            raise ElementNotFound(f"Element '{locator}' does not exist.")
-        # In uiautomation, we can access properties directly
-        attribute_value = getattr(element, attribute, "")
+        # In pywinauto, we can access properties through element_info
+        try:
+            if hasattr(element.element_info, attribute):
+                attribute_value = getattr(element.element_info, attribute)
+            else:
+                # Try as a method
+                if hasattr(element, attribute):
+                    method = getattr(element, attribute)
+                    if callable(method):
+                        attribute_value = method()
+                    else:
+                        attribute_value = method
+                else:
+                    attribute_value = ""
+        except:
+            attribute_value = ""
         self.info(f"Got attribute '{attribute}' with value '{attribute_value}' from element '{locator}'")
-        return attribute_value
+        return str(attribute_value)
 
     @keyword
     def element_should_exist(self, locator: str) -> None:
@@ -167,9 +204,8 @@ class ControlKeywords(LibraryComponent):
         Raises:
             ElementNotFound: If the element cannot be found.
         """
-        element = self.element_finder.find_element(locator, self.library.current_window)
-        if not element.Exists():
-            raise ElementNotFound(f"Element '{locator}' does not exist.")
+        # If find_element doesn't raise an exception, the element exists
+        self.element_finder.find_element(locator, self.library.current_window)
         self.info(f"Verified element '{locator}' exists")
 
     @keyword
@@ -180,9 +216,8 @@ class ControlKeywords(LibraryComponent):
             locator: The locator of the element to check.
         """
         try:
-            element = self.element_finder.find_element(locator, self.library.current_window)
-            if element.Exists():
-                raise AssertionError(f"Element '{locator}' exists but should not.")
+            self.element_finder.find_element(locator, self.library.current_window)
+            raise AssertionError(f"Element '{locator}' exists but should not.")
         except ElementNotFound:
             self.info(f"Verified element '{locator}' does not exist")
 
@@ -198,9 +233,7 @@ class ControlKeywords(LibraryComponent):
             ElementNotVisible: If the element is not visible.
         """
         element = self.element_finder.find_element(locator, self.library.current_window)
-        if not element.Exists():
-            raise ElementNotFound(f"Element '{locator}' does not exist.")
-        if not element.IsVisible():
+        if not element.is_visible():
             raise ElementNotVisible(f"Element '{locator}' is not visible.")
         self.info(f"Verified element '{locator}' is visible")
 
@@ -216,9 +249,7 @@ class ControlKeywords(LibraryComponent):
             ElementNotEnabled: If the element is not enabled.
         """
         element = self.element_finder.find_element(locator, self.library.current_window)
-        if not element.Exists():
-            raise ElementNotFound(f"Element '{locator}' does not exist.")
-        if not element.IsEnabled():
+        if not element.is_enabled():
             raise ElementNotEnabled(f"Element '{locator}' is not enabled.")
         self.info(f"Verified element '{locator}' is enabled")
 
@@ -234,12 +265,11 @@ class ControlKeywords(LibraryComponent):
             ElementNotEnabled: If the element is not enabled.
         """
         element = self.element_finder.find_element(locator, self.library.current_window)
-        if not element.Exists():
-            raise ElementNotFound(f"Element '{locator}' does not exist.")
-        if not element.IsEnabled():
+        if not element.is_enabled():
             raise ElementNotEnabled(f"Element '{locator}' is not enabled.")
-        if not element.IsToggleOn():
-            element.Click()
+        # Pywinauto handles checkbox selection through click if not already selected
+        if not element.get_toggle_state():
+            element.click()
         self.info(f"Selected checkbox '{locator}'")
 
     @keyword
@@ -254,12 +284,11 @@ class ControlKeywords(LibraryComponent):
             ElementNotEnabled: If the element is not enabled.
         """
         element = self.element_finder.find_element(locator, self.library.current_window)
-        if not element.Exists():
-            raise ElementNotFound(f"Element '{locator}' does not exist.")
-        if not element.IsEnabled():
+        if not element.is_enabled():
             raise ElementNotEnabled(f"Element '{locator}' is not enabled.")
-        if element.IsToggleOn():
-            element.Click()
+        # Pywinauto handles checkbox deselection through click if already selected
+        if element.get_toggle_state():
+            element.click()
         self.info(f"Deselected checkbox '{locator}'")
 
     @keyword
@@ -274,9 +303,7 @@ class ControlKeywords(LibraryComponent):
             AssertionError: If the checkbox is not selected.
         """
         element = self.element_finder.find_element(locator, self.library.current_window)
-        if not element.Exists():
-            raise ElementNotFound(f"Element '{locator}' does not exist.")
-        if not element.IsToggleOn():
+        if not element.get_toggle_state():
             raise AssertionError(f"Checkbox '{locator}' is not selected.")
         self.info(f"Verified checkbox '{locator}' is selected")
 
@@ -292,9 +319,7 @@ class ControlKeywords(LibraryComponent):
             AssertionError: If the checkbox is selected.
         """
         element = self.element_finder.find_element(locator, self.library.current_window)
-        if not element.Exists():
-            raise ElementNotFound(f"Element '{locator}' does not exist.")
-        if element.IsToggleOn():
+        if element.get_toggle_state():
             raise AssertionError(f"Checkbox '{locator}' is selected.")
         self.info(f"Verified checkbox '{locator}' is not selected")
 
@@ -310,12 +335,10 @@ class ControlKeywords(LibraryComponent):
             ElementNotEnabled: If the element is not enabled.
         """
         element = self.element_finder.find_element(locator, self.library.current_window)
-        if not element.Exists():
-            raise ElementNotFound(f"Element '{locator}' does not exist.")
-        if not element.IsEnabled():
+        if not element.is_enabled():
             raise ElementNotEnabled(f"Element '{locator}' is not enabled.")
-        if not element.IsToggleOn():
-            element.Click()
+        # Pywinauto handles radio button selection through click
+        element.click()
         self.info(f"Selected radio button '{locator}'")
 
     @keyword
@@ -330,14 +353,12 @@ class ControlKeywords(LibraryComponent):
             AssertionError: If the radio button is not selected.
         """
         element = self.element_finder.find_element(locator, self.library.current_window)
-        if not element.Exists():
-            raise ElementNotFound(f"Element '{locator}' does not exist.")
-        if not element.IsToggleOn():
+        if not element.get_toggle_state():
             raise AssertionError(f"Radio button '{locator}' is not selected.")
         self.info(f"Verified radio button '{locator}' is selected")
 
     @keyword
-    def find_element(self, locator: str) -> auto.Control:
+    def find_element(self, locator: str) -> any:
         """Find an element based on the given locator.
 
         Args:

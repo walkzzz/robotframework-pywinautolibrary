@@ -96,27 +96,27 @@ class LibraryComponent:
         """
         if timeout is None:
             return self.timeout
-        
+
         # Handle string timeouts with units (e.g., '5s', '100ms')
         if isinstance(timeout, str):
             timeout = timeout.strip().lower()
             multiplier = 1.0
-            
+
             # Check for time unit and set multiplier accordingly
-            if timeout.endswith('ms'):
+            if timeout.endswith("ms"):
                 multiplier = 0.001
                 timeout = timeout[:-2]
-            elif timeout.endswith('s'):
+            elif timeout.endswith("s"):
                 timeout = timeout[:-1]
-            elif timeout.endswith('m'):
+            elif timeout.endswith("m"):
                 multiplier = 60.0
                 timeout = timeout[:-1]
-            elif timeout.endswith('h'):
+            elif timeout.endswith("h"):
                 multiplier = 3600.0
                 timeout = timeout[:-1]
-            
+
             # Convert to float and apply multiplier
             return float(timeout) * multiplier
-        
+
         # For non-string timeouts, convert to float directly
         return float(timeout)

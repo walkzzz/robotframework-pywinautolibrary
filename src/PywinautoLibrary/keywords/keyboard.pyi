@@ -22,7 +22,7 @@ class KeyboardKeywords(LibraryComponent):
         """Press a single key.
 
         Args:
-            key: The key to press. See uiautomation documentation for supported keys.
+            key: The key to press. See pywinauto documentation for supported keys.
         """
     @keyword
     def press_keys(self, *keys: str) -> None:
@@ -56,8 +56,8 @@ class KeyboardKeywords(LibraryComponent):
         """
     @keyword
     def input_special_keys(self, keys: str) -> None:
-        """Input special keys using uiautomation syntax.
+        """Input special keys using pywinauto syntax.
 
         Args:
-            keys: The special keys to input. See uiautomation documentation for syntax.
+            keys: The special keys to input. See pywinauto documentation for syntax.
         """

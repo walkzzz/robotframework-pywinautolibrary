@@ -2,6 +2,7 @@ from ..base import LibraryComponent as LibraryComponent
 from ..errors import ElementNotFound as ElementNotFound
 from ..locators.elementfinder import ElementFinder as ElementFinder
 from _typeshed import Incomplete
+from pywinauto.controls import uiawrapper as uiawrapper
 from robotlibcore import keyword
 
 class ScreenshotKeywords(LibraryComponent):

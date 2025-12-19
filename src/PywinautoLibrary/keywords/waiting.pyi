@@ -113,9 +113,10 @@ class WaitingKeywords(LibraryComponent):
             TimeoutError: If the text is still found within the timeout.
         """
     @keyword
-    def sleep(self, seconds: float) -> None:
-        """Sleep for the given number of seconds.
+    def sleep(self, seconds: str) -> None:
+        """Sleep for the given amount of time.
 
         Args:
-            seconds: The number of seconds to sleep.
+            seconds: The time to sleep, can be a number or a string with units.
+                    Examples: 1, 1.5, '1s', '500ms', '1m'
         """

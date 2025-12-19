@@ -3,7 +3,7 @@
 import os
 import sys
 import subprocess
-from setuptools import find_packages, setup
+from setuptools import Command, find_packages, setup
 from setuptools.command.build_py import build_py
 from setuptools.command.develop import develop
 
@@ -21,14 +21,21 @@ with open(os.path.join(CURDIR, 'requirements-dev.txt')) as f:
     REQUIREMENTS_DEV = f.read().splitlines()
 
 # 自定义命令类，用于生成stub文件
-class GenStubCommand(build_py):
+class GenStubCommand(Command):
     """生成stub文件的自定义命令"""
     description = '生成Python类型提示文件(.pyi)'
+    user_options = []
+    
+    def initialize_options(self):
+        """初始化选项"""
+        pass
+    
+    def finalize_options(self):
+        """最终化选项"""
+        pass
     
     def run(self):
         """运行gen-stub.py脚本生成stub文件"""
-        super().run()
-        
         # 运行gen-stub.py脚本
         gen_stub_script = os.path.join(CURDIR, 'gen-stub.py')
         if os.path.exists(gen_stub_script):
@@ -49,8 +56,13 @@ class BuildPyWithStubs(build_py):
     """构建Python包并生成stub文件"""
     def run(self):
         """运行构建和stub生成"""
-        super().run()
+        # 直接调用build_py的run方法，不使用super()
+        build_py.run(self)
+        
+        # 运行stub生成
         stub_cmd = GenStubCommand(self.distribution)
+        stub_cmd.initialize_options()
+        stub_cmd.finalize_options()
         stub_cmd.run()
 
 # 重写develop命令，在开发安装时生成stub文件
@@ -58,8 +70,13 @@ class DevelopWithStubs(develop):
     """开发模式安装并生成stub文件"""
     def run(self):
         """运行开发安装和stub生成"""
-        super().run()
+        # 直接调用develop的run方法，不使用super()
+        develop.run(self)
+        
+        # 运行stub生成
         stub_cmd = GenStubCommand(self.distribution)
+        stub_cmd.initialize_options()
+        stub_cmd.finalize_options()
         stub_cmd.run()
 
 setup(
@@ -67,9 +84,9 @@ setup(
     version=VERSION,
     description='Windows UI automation library for Robot Framework',
     long_description=README,
-    author='Your Name',
-    author_email='your.email@example.com',
-    url='https://github.com/yourusername/robotframework-pywinautolibrary',
+    author='PywinautoLibrary Team',
+    author_email='pywinautolibrary@example.com',
+    url='https://github.com/pywinautolibrary/robotframework-pywinautolibrary',
     license='Apache License 2.0',
     keywords='robotframework testing testautomation pywinauto windows',
     platforms=['Windows'],

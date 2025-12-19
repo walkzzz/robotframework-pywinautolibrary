@@ -1,6 +1,5 @@
-import uiautomation as auto
 from ..base import LibraryComponent as LibraryComponent
-from ..errors import ElementNotEnabled as ElementNotEnabled, ElementNotFound as ElementNotFound, ElementNotVisible as ElementNotVisible
+from ..errors import ElementNotEnabled as ElementNotEnabled, ElementNotFound as ElementNotFound, ElementNotVisible as ElementNotVisible, PywinautoLibraryError as PywinautoLibraryError
 from ..locators.elementfinder import ElementFinder as ElementFinder
 from _typeshed import Incomplete
 from robotlibcore import keyword
@@ -202,7 +201,7 @@ class ControlKeywords(LibraryComponent):
             AssertionError: If the radio button is not selected.
         """
     @keyword
-    def find_element(self, locator: str) -> auto.Control:
+    def find_element(self, locator: str) -> any:
         """Find an element based on the given locator.
 
         Args:
