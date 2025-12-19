@@ -1,10 +1,12 @@
 # -*- coding: utf-8 -*-
 """Base component for PywinautoLibrary keywords."""
 
-from typing import Any, Optional
+from typing import Any, List, Optional
 
 from robot.api import logger
 from robot.libraries.BuiltIn import BuiltIn
+
+from ..locators.elementfinder import ElementFinder
 
 
 class LibraryComponent:
@@ -22,6 +24,7 @@ class LibraryComponent:
         """
         self.library = library
         self.builtin = BuiltIn()
+        self.element_finder = ElementFinder()
 
     @property
     def timeout(self) -> float:
@@ -120,3 +123,31 @@ class LibraryComponent:
 
         # For non-string timeouts, convert to float directly
         return float(timeout)
+
+    def find_element(self, locator: str, root: Optional[Any] = None) -> Any:
+        """Find a single UI element based on the given locator.
+
+        Args:
+            locator: The locator string to use for finding the element.
+            root: The root element to start the search from, or None to use current window.
+
+        Returns:
+            The found UI element.
+        """
+        if root is None:
+            root = self.library.current_window
+        return self.element_finder.find_element(locator, root)
+
+    def find_elements(self, locator: str, root: Optional[Any] = None) -> List[Any]:
+        """Find multiple UI elements based on the given locator.
+
+        Args:
+            locator: The locator string to use for finding elements.
+            root: The root element to start the search from, or None to use current window.
+
+        Returns:
+            A list of found UI elements.
+        """
+        if root is None:
+            root = self.library.current_window
+        return self.element_finder.find_elements(locator, root)

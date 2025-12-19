@@ -7,11 +7,12 @@ Test script to verify that PywinautoLibrary can be imported and used correctly.
 import sys
 
 # Add the src directory to the path so we can import the library
-sys.path.insert(0, 'src')
+sys.path.insert(0, "src")
 
 # Import the library
 try:
     from PywinautoLibrary import PywinautoLibrary
+
     print("✓ Successfully imported PywinautoLibrary")
 except ImportError as e:
     print(f"✗ Failed to import PywinautoLibrary: {e}")

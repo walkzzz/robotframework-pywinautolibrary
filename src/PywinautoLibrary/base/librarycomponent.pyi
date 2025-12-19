@@ -1,3 +1,4 @@
+from ..locators.elementfinder import ElementFinder as ElementFinder
 from _typeshed import Incomplete
 from typing import Any
 
@@ -9,6 +10,7 @@ class LibraryComponent:
     """
     library: Incomplete
     builtin: Incomplete
+    element_finder: Incomplete
     def __init__(self, library: Any) -> None:
         """Initialize a new LibraryComponent instance.
 
@@ -60,4 +62,24 @@ class LibraryComponent:
         """Run the keyword specified to be run on failure.
 
         This method is called when a keyword fails.
+        """
+    def find_element(self, locator: str, root: Any | None = None) -> Any:
+        """Find a single UI element based on the given locator.
+
+        Args:
+            locator: The locator string to use for finding the element.
+            root: The root element to start the search from, or None to use current window.
+
+        Returns:
+            The found UI element.
+        """
+    def find_elements(self, locator: str, root: Any | None = None) -> list[Any]:
+        """Find multiple UI elements based on the given locator.
+
+        Args:
+            locator: The locator string to use for finding elements.
+            root: The root element to start the search from, or None to use current window.
+
+        Returns:
+            A list of found UI elements.
         """

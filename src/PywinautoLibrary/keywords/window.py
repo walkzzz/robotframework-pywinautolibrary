@@ -20,73 +20,77 @@ class WindowKeywords(LibraryComponent):
             library: The main library instance.
         """
         LibraryComponent.__init__(self, library)
-        self.element_finder = ElementFinder()
 
     @keyword
     def open_window(self, locator: str) -> None:
-        """Open a window based on the given locator.
-
-        Args:
-            locator: The locator of the window to open.
-
-        Raises:
-            WindowNotFound: If the window cannot be found.
+        """### Open Window
+        **Source:** PywinautoLibrary test library
+        **Arguments:** `locator`
+        
+        **Description:**
+        Open a window based on the given locator.
+        This keyword supports all the locator strategies defined in ElementFinder, including:
+        - name:element_name
+        - class_name:class_name
+        - id:automation_id
+        - automation_id:automation_id
+        - name_re:regex
+        - class_name_re:regex
+        - control_type:control_type
+        - `locator`: The locator of the window to open.
+        
+        **Example:**
+        ```robot
+        # 使用默认参数（该关键字只有必填参数）
+        Open Window    name:Notepad
+        # 另一个示例，使用不同的定位器格式
+        Open Window    automation_id:Calculator
+        # 使用正则表达式定位器
+        Open Window    name_re:.*File Explorer.*
+        ```
         """
-        # Try to find and connect to the window using pywinauto
-        from pywinauto import findwindows
-
         try:
-            # Find all matching windows first
-            window_specs = findwindows.find_elements(title_re=f".*{locator}.*", backend="uia")
-
-            if not window_specs:
-                # Try by class name if title search failed
-                window_specs = findwindows.find_elements(class_name_re=f".*{locator}.*", backend="uia")
-
-            if not window_specs:
-                raise WindowNotFound(f"Window '{locator}' not found.")
-
-            # Get the first visible window
-            visible_window = None
-            for spec in window_specs:
-                try:
-                    # Connect to each window and check if it's visible
-                    app = Application(backend="uia").connect(handle=spec.handle)
-                    window = app.window(handle=spec.handle)
-                    if window.is_visible():
-                        visible_window = window
-                        break
-                except Exception:
-                    continue
-
-            if not visible_window:
-                # If no visible window found, use the first one
-                app = Application(backend="uia").connect(handle=window_specs[0].handle)
-                visible_window = app.window(handle=window_specs[0].handle)
+            # Use the element finder to locate the window
+            window = self.find_element(locator, root=None)  # root=None means search from desktop
 
             # Activate the window
-            visible_window.set_focus()
-            self.library.current_window = visible_window
-            self.info(f"Opened window '{locator}'")
-        except Exception as e:
+            window.set_focus()
+            self.library.current_window = window
+
+            # Get the window title for logging
+            window_title = window.window_text()
+            self.info(f"Opened window '{window_title}'")
+        except ElementNotFound as e:
             raise WindowNotFound(f"Window '{locator}' not found: {str(e)}")
+        except Exception as e:
+            raise WindowNotFound(f"Failed to open window '{locator}': {str(e)}")
 
     @keyword
     def close_window(self, locator: str = None) -> None:
-        """Close a window based on the given locator.
-
-        Args:
-            locator: The locator of the window to close, or None to close the current window.
-
-        Raises:
-            WindowNotFound: If the window cannot be found.
+        """### Close Window
+        **Source:** PywinautoLibrary test library
+        **Arguments:** `locator=None`
+        
+        **Description:**
+        Close a window based on the given locator.
+        - `locator`: The locator of the window to close, or None to close the current window.
+        
+        **Example:**
+        ```robot
+        # 使用默认参数（关闭当前窗口）
+        Close Window
+        # 部分指定参数（关闭特定窗口）
+        Close Window    name:Notepad
+        # 另一个示例，使用不同的定位器格式
+        Close Window    automation_id:Calculator
+        ```
         """
         if locator is None:
             window = self.library.current_window
             if window is None:
                 raise WindowNotFound("No current window to close.")
         else:
-            window = self.element_finder.find_element(locator)
+            window = self.find_element(locator)
 
         window.close()
         if self.library.current_window == window:
@@ -95,28 +99,48 @@ class WindowKeywords(LibraryComponent):
 
     @keyword
     def activate_window(self, locator: str) -> None:
-        """Activate a window based on the given locator.
-
-        Args:
-            locator: The locator of the window to activate.
-
-        Raises:
-            WindowNotFound: If the window cannot be found.
+        """### Activate Window
+        **Source:** PywinautoLibrary test library
+        **Arguments:** `locator`
+        
+        **Description:**
+        Activate a window based on the given locator.
+        - `locator`: The locator of the window to activate. Supported formats include name, class_name, id, automation_id, name_re, class_name_re, control_type.
+        
+        **Example:**
+        ```robot
+        # 使用默认参数（该关键字只有必填参数）
+        Activate Window    name:Notepad
+        # 另一个示例，使用不同的定位器格式
+        Activate Window    automation_id:Calculator
+        # 使用正则表达式定位器
+        Activate Window    name_re:.*File Explorer.*
+        ```
         """
-        window = self.element_finder.find_element(locator)
+        window = self.find_element(locator)
         window.set_focus()
         self.library.current_window = window
         self.info(f"Activated window '{locator}'")
 
     @keyword
     def maximize_window(self, locator: str = None) -> None:
-        """Maximize a window.
-
-        Args:
-            locator: The locator of the window to maximize, or None to maximize the current window.
-
-        Raises:
-            WindowNotFound: If the window cannot be found.
+        """### Maximize Window
+        **Source:** PywinautoLibrary test library
+        **Arguments:** `locator=None`
+        
+        **Description:**
+        Maximize a window.
+        - `locator`: The locator of the window to maximize, or None to maximize the current window.
+        
+        **Example:**
+        ```robot
+        # 使用默认参数（最大化当前窗口）
+        Maximize Window
+        # 部分指定参数（最大化特定窗口）
+        Maximize Window    name:Notepad
+        # 另一个示例，使用不同的定位器格式
+        Maximize Window    automation_id:Calculator
+        ```
         """
         window = self._get_window(locator)
         window.maximize()
@@ -124,13 +148,23 @@ class WindowKeywords(LibraryComponent):
 
     @keyword
     def minimize_window(self, locator: str = None) -> None:
-        """Minimize a window.
-
-        Args:
-            locator: The locator of the window to minimize, or None to minimize the current window.
-
-        Raises:
-            WindowNotFound: If the window cannot be found.
+        """### Minimize Window
+        **Source:** PywinautoLibrary test library
+        **Arguments:** `locator=None`
+        
+        **Description:**
+        Minimize a window.
+        - `locator`: The locator of the window to minimize, or None to minimize the current window.
+        
+        **Example:**
+        ```robot
+        # 使用默认参数（最小化当前窗口）
+        Minimize Window
+        # 部分指定参数（最小化特定窗口）
+        Minimize Window    name:Notepad
+        # 另一个示例，使用不同的定位器格式
+        Minimize Window    automation_id:Calculator
+        ```
         """
         window = self._get_window(locator)
         window.minimize()
@@ -138,13 +172,23 @@ class WindowKeywords(LibraryComponent):
 
     @keyword
     def restore_window(self, locator: str = None) -> None:
-        """Restore a window from maximized or minimized state.
-
-        Args:
-            locator: The locator of the window to restore, or None to restore the current window.
-
-        Raises:
-            WindowNotFound: If the window cannot be found.
+        """### Restore Window
+        **Source:** PywinautoLibrary test library
+        **Arguments:** `locator=None`
+        
+        **Description:**
+        Restore a window from maximized or minimized state to its normal size.
+        - `locator`: The locator of the window to restore, or None to restore the current window.
+        
+        **Example:**
+        ```robot
+        # 使用默认参数（恢复当前窗口）
+        Restore Window
+        # 部分指定参数（恢复特定窗口）
+        Restore Window    name:Notepad
+        # 另一个示例，使用不同的定位器格式
+        Restore Window    automation_id:Calculator
+        ```
         """
         window = self._get_window(locator)
         window.restore()
@@ -152,42 +196,72 @@ class WindowKeywords(LibraryComponent):
 
     @keyword
     def window_should_be_open(self, locator: str) -> None:
-        """Verify that a window is open.
-
-        Args:
-            locator: The locator of the window to check.
-
-        Raises:
-            WindowNotFound: If the window cannot be found.
+        """### Window Should Be Open
+        **Source:** PywinautoLibrary test library
+        **Arguments:** `locator`
+        
+        **Description:**
+        Verify that a window is open and accessible.
+        - `locator`: The locator of the window to check. Supported formats include name, class_name, id, automation_id, name_re, class_name_re, control_type.
+        
+        **Example:**
+        ```robot
+        # 使用默认参数（该关键字只有必填参数）
+        Window Should Be Open    name:Notepad
+        # 另一个示例，使用不同的定位器格式
+        Window Should Be Open    automation_id:Calculator
+        # 使用正则表达式定位器
+        Window Should Be Open    name_re:.*File Explorer.*
+        ```
         """
-        self.element_finder.find_element(locator)
+        self.find_element(locator)
         self.info(f"Verified window '{locator}' is open")
 
     @keyword
     def window_should_be_closed(self, locator: str) -> None:
-        """Verify that a window is closed.
-
-        Args:
-            locator: The locator of the window to check.
+        """### Window Should Be Closed
+        **Source:** PywinautoLibrary test library
+        **Arguments:** `locator`
+        
+        **Description:**
+        Verify that a window is closed and not accessible.
+        - `locator`: The locator of the window to check. Supported formats include name, class_name, id, automation_id, name_re, class_name_re, control_type.
+        
+        **Example:**
+        ```robot
+        # 使用默认参数（该关键字只有必填参数）
+        Window Should Be Closed    name:Notepad
+        # 另一个示例，使用不同的定位器格式
+        Window Should Be Closed    automation_id:Calculator
+        # 使用正则表达式定位器
+        Window Should Be Closed    name_re:.*Popup.*
+        ```
         """
         try:
-            self.element_finder.find_element(locator)
+            self.find_element(locator)
             raise AssertionError(f"Window '{locator}' is still open")
         except (WindowNotFound, ElementNotFound):
             self.info(f"Verified window '{locator}' is closed")
 
     @keyword
     def get_window_title(self, locator: str = None) -> str:
-        """Get the title of a window.
-
-        Args:
-            locator: The locator of the window, or None to get the title of the current window.
-
-        Returns:
-            The title of the window.
-
-        Raises:
-            WindowNotFound: If the window cannot be found.
+        """### Get Window Title
+        **Source:** PywinautoLibrary test library
+        **Arguments:** `locator=None`
+        
+        **Description:**
+        Get the title of a window.
+        - `locator`: The locator of the window, or None to get the title of the current window.
+        
+        **Example:**
+        ```robot
+        # 使用默认参数（获取当前窗口标题）
+        ${title}    Get Window Title
+        # 部分指定参数（获取特定窗口标题）
+        ${notepad_title}    Get Window Title    name:Notepad
+        # 另一个示例，使用不同的定位器格式
+        ${calc_title}    Get Window Title    automation_id:Calculator
+        ```
         """
         window = self._get_window(locator)
         title = window.window_text()
@@ -211,5 +285,5 @@ class WindowKeywords(LibraryComponent):
             if window is None:
                 raise WindowNotFound("No current window.")
         else:
-            window = self.element_finder.find_element(locator)
+            window = self.find_element(locator)
         return window

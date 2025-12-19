@@ -112,10 +112,10 @@ class ElementFinder:
         Returns:
             A list of elements matching the given criteria.
         """
-        try:
-            elements = []
-            seen_handles = set()  # Define seen_handles at the beginning
+        elements = []
+        seen_handles = set()  # Define seen_handles at the beginning
 
+        try:
             if root:
                 # Special handling for common elements like Notepad's edit control
                 if name == "Edit":
@@ -125,19 +125,22 @@ class ElementFinder:
                         try:
                             # First try direct children
                             found_elements = root.children(class_name=cls_name)
-                            if found_elements:
-                                for elem in found_elements:
-                                    elements.append(elem)
+                            for elem in found_elements:
+                                if elem.handle not in seen_handles:
                                     seen_handles.add(elem.handle)
+                                    elements.append(elem)
 
-                            # If not found, try descendants
-                            if not elements:
-                                found_elements = root.descendants(class_name=cls_name)
-                                for elem in found_elements:
-                                    if elem.handle not in seen_handles:
-                                        seen_handles.add(elem.handle)
-                                        elements.append(elem)
-                        except Exception:
+                            # Try descendants
+                            found_elements = root.descendants(class_name=cls_name)
+                            for elem in found_elements:
+                                if elem.handle not in seen_handles:
+                                    seen_handles.add(elem.handle)
+                                    elements.append(elem)
+                        except Exception as e:
+                            # Log the error for debugging
+                            from robot.api import logger
+
+                            logger.debug(f"Error searching for edit control with class '{cls_name}': {str(e)}")
                             continue
 
                 # If still not found, use the standard search
@@ -149,8 +152,10 @@ class ElementFinder:
                             if elem.handle not in seen_handles:
                                 seen_handles.add(elem.handle)
                                 elements.append(elem)
-                    except Exception:
-                        pass
+                    except Exception as e:
+                        from robot.api import logger
+
+                        logger.debug(f"Error searching by title '{name}': {str(e)}")
 
                     # Try by class name
                     try:
@@ -159,8 +164,10 @@ class ElementFinder:
                             if elem.handle not in seen_handles:
                                 seen_handles.add(elem.handle)
                                 elements.append(elem)
-                    except Exception:
-                        pass
+                    except Exception as e:
+                        from robot.api import logger
+
+                        logger.debug(f"Error searching by class name '{name}': {str(e)}")
             else:
                 # Search all windows if no root is provided
                 for window in findwindows.find_elements():  # type: ignore
@@ -173,26 +180,35 @@ class ElementFinder:
                             title_elements = win.descendants(title=name)
                             for elem in title_elements:
                                 if elem.handle not in seen_handles:
-                                    seen_handles.add(handle)
+                                    seen_handles.add(elem.handle)
                                     elements.append(elem)
-                        except Exception:
-                            pass
+                        except Exception as e:
+                            from robot.api import logger
+
+                            logger.debug(f"Error searching by title '{name}' in window {window.handle}: {str(e)}")
 
                         # Try by class name
                         try:
                             class_elements = win.descendants(class_name=name)
                             for elem in class_elements:
                                 if elem.handle not in seen_handles:
-                                    seen_handles.add(handle)
+                                    seen_handles.add(elem.handle)
                                     elements.append(elem)
-                        except Exception:
-                            pass
-                    except Exception:
-                        continue
+                        except Exception as e:
+                            from robot.api import logger
 
-            return elements
-        except Exception:
-            return []
+                            logger.debug(f"Error searching by class name '{name}' in window {window.handle}: {str(e)}")
+                    except Exception as e:
+                        from robot.api import logger
+
+                        logger.debug(f"Error connecting to window {window.handle}: {str(e)}")
+                        continue
+        except Exception as e:
+            from robot.api import logger
+
+            logger.debug(f"Unexpected error in _find_by_name: {str(e)}")
+
+        return elements
 
     def _find_by_class_name(self, root: Any, class_name: str) -> List[Any]:
         """Find elements by class name.
